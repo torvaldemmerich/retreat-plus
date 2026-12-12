@@ -146,6 +146,12 @@ function Stones.Favorites()
     return out
 end
 
+-- An item's icon, with a stone icon when the client can't say yet (CoA clears the item cache at every start).
+local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Rune_01"
+function Stones.ItemIcon(itemID)
+    return (itemID and GetItemIcon and GetItemIcon(itemID)) or FALLBACK_ICON
+end
+
 -- Hearthstone ----------------------------------------------------------------------------------------------------
 
 function Stones.HearthInfo()
@@ -166,7 +172,9 @@ function Stones.PurchaseInProgress()
     return vc and vc.IsPurchaseInProgress and vc.IsPurchaseInProgress() or false
 end
 
-local watch -- { id = vanity item, send = bool, giveUpAt = time }
+-- Purchases waiting to show up in the collection, by vanity item id: { send = bool, giveUpAt = time, name = text }.
+-- Several can be pending at once (two quick buys), each is delivered when its own item arrives.
+local pending = {}
 local watcher = CreateFrame("Frame")
 watcher:Hide()
 watcher.wait = 0
@@ -174,25 +182,27 @@ watcher:SetScript("OnUpdate", function(self, elapsed)
     self.wait = self.wait - elapsed
     if self.wait > 0 then return end
     self.wait = 0.5
-    if not watch then self:Hide() return end
-    local vc = Collection()
-    if vc.IsCollectionItemOwned(watch.id) then
-        local w = watch
-        watch = nil
-        self:Hide()
-        if w.send then
-            vc.RequestDelivery(w.id)
-            ns.Notice("Bought " .. w.name .. ". It is on its way to your bags.", 0.21, 0.93, 0.73)
-        else
-            ns.Notice("Bought " .. w.name .. ". It is in your Vanity collection.", 0.21, 0.93, 0.73)
+    local vc, now, changed = Collection(), GetTime(), false
+    for id, w in pairs(pending) do
+        if vc.IsCollectionItemOwned(id) then
+            pending[id] = nil
+            changed = true
+            if w.send then
+                vc.RequestDelivery(id)
+                ns.Notice("Bought " .. w.name .. ". It is on its way to your bags.", 0.21, 0.93, 0.73)
+            else
+                ns.Notice("Bought " .. w.name .. ". It is in your Vanity collection.", 0.21, 0.93, 0.73)
+            end
+        elseif now > w.giveUpAt then
+            pending[id] = nil
+            ns.Print("The purchase of " .. w.name .. " has not shown up yet. If it went through, it is in your Vanity collection.")
         end
+    end
+    if changed then
         Stones.Refresh()
         ns.Fire("STONES_CHANGED")
-    elseif GetTime() > watch.giveUpAt then
-        ns.Print("The purchase of " .. watch.name .. " has not shown up yet. If it went through, it is in your Vanity collection.")
-        watch = nil
-        self:Hide()
     end
+    if next(pending) == nil then self:Hide() end
 end)
 
 -- Buys the stone with Bazaar Tokens (the caller has shown the confirmation). send: deliver it to the bags after.
@@ -202,7 +212,7 @@ function Stones.Buy(e, send)
     if Stones.Tokens() < (e.price or 0) then return false end
     local currency = Enum and Enum.VanityCurrency and Enum.VanityCurrency.BazaarTokens
     vc.Purchase(e.vanity, currency)
-    watch = { id = e.vanity, send = send, giveUpAt = GetTime() + WATCH_FOR, name = "Stone of Retreat: " .. e.name }
+    pending[e.vanity] = { send = send, giveUpAt = GetTime() + WATCH_FOR, name = "Stone of Retreat: " .. e.name }
     watcher.wait = 0.5
     watcher:Show()
     return true

@@ -40,6 +40,7 @@ local vanity = {
     [777001] = { btCost = 350 },    -- Ratchet
     [1780026] = { btCost = 350 },   -- Astranaar (Alliance)
     [777004] = { btCost = 350 },    -- Thunder Bluff
+    [777005] = { btCost = 350 },    -- Gadgetzan
 }
 local owned = { [777001] = true }
 local purchases, deliveries = {}, {}
@@ -62,6 +63,7 @@ ns.STONES = {
     { 1777061, "Astranaar", 1, "A", { 1780026 } },
     { 777004, "Thunder Bluff", 1, "H", { 777004 } },
     { 777025, "Blackrock Mountain", 0, "B", { 1203467 } },
+    { 777005, "Gadgetzan", 1, "B", { 777005 } },
 }
 assert(loadfile("RetreatPlus/Stones.lua"))("RetreatPlus", ns)
 local S = ns.Stones
@@ -81,13 +83,13 @@ local function names(list)
 end
 check("default view: owned only (known, bags, collection)", names(S.ForContinent(1, false)) == "Orgrimmar,Ratchet",
     names(S.ForContinent(1, false)))
-check("show all lists every stone", names(S.ForContinent(1, true)) == "Astranaar,Orgrimmar,Ratchet,Thunder Bluff",
+check("show all lists every stone", names(S.ForContinent(1, true)) == "Astranaar,Gadgetzan,Orgrimmar,Ratchet,Thunder Bluff",
     names(S.ForContinent(1, true)))
 check("search ignores case and lists owned only", names(S.Search("RAT", false)) == "Ratchet")
 check("search with show all", names(S.Search("t", true)) == "Astranaar,Ratchet,Thunder Bluff,Blackrock Mountain"
     or names(S.Search("t", true)):find("Thunder Bluff", 1, true) ~= nil, names(S.Search("t", true)))
 local o, t = S.Counts(1)
-check("counts: owned / total", o == 2 and t == 4, o .. "/" .. t)
+check("counts: owned / total", o == 2 and t == 5, o .. "/" .. t)
 check("known count", S.KnownCount() == 1)
 
 -- favorites: per character, owned stones only in the list
@@ -102,15 +104,19 @@ check("hearthstone info", where == "Orgrimmar" and left == 0 and has == false)
 -- buying: purchase, then delivered once the collection has it
 check("buy refused for a stone you can't buy", S.Buy(S.Get(1777061), true) == false and #purchases == 0)
 check("buy sends the purchase", S.Buy(S.Get(777004), true) == true and purchases[1] == 777004)
+check("a second buy while the first is pending", S.Buy(S.Get(777005), true) == true and purchases[2] == 777005)
 local watcher
 for _, f in ipairs(frames) do if f.scripts.OnUpdate and f.shown then watcher = f end end
+owned[777005] = true
+watcher.scripts.OnUpdate(watcher, 1)
+check("the second purchase is delivered when it arrives", deliveries[1] == 777005 and watcher.shown)
 owned[777004] = true
 watcher.scripts.OnUpdate(watcher, 1)
-check("bought stone is delivered to the bags", deliveries[1] == 777004)
+check("the first purchase is still delivered", deliveries[2] == 777004 and not watcher.shown)
 check("after buying it counts as owned", status(777004) == "collection")
 bags[975001] = 100
 check("not enough tokens: no purchase", S.Buy(S.Get(1777085), true) == false)
-check("deliver from the collection", S.Deliver(S.Get(777001)) and deliveries[2] == 777001)
+check("deliver from the collection", S.Deliver(S.Get(777001)) and deliveries[3] == 777001)
 
 print(failures == 0 and "ALL PASSED" or (failures .. " FAILED"))
 os.exit(failures == 0 and 0 or 1)

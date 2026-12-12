@@ -203,7 +203,7 @@ function Menu:Create()
     h.icon = h:CreateTexture(nil, "ARTWORK")
     h.icon:SetSize(28, 28)
     h.icon:SetPoint("LEFT", 6, 0)
-    h.icon:SetTexture(GetItemIcon and GetItemIcon(Stones.HEARTHSTONE) or "Interface\\Icons\\INV_Misc_Rune_01")
+    h.icon:SetTexture(Stones.ItemIcon(Stones.HEARTHSTONE))
     h.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     h.name = T.Text(h, 12, T.c.text, T.font.bold)
     h.name:SetPoint("TOPLEFT", h.icon, "TOPRIGHT", 9, 0)
@@ -399,6 +399,7 @@ function Menu:CreateFlyout()
     T.Paint(fl, T.c.surface, T.c.border2, "round")
     fl:SetWidth(FLY_W)
     fl:SetFrameLevel(self.frame:GetFrameLevel() + 5)
+    fl:SetClampedToScreen(true) -- a long list near the bottom of the screen moves up instead of running off it
     fl:EnableMouse(true)
     fl:EnableMouseWheel(true)
     fl:Hide()
@@ -482,13 +483,9 @@ function Menu:FillFlyout()
     fl.more:SetPoint("TOPLEFT", 10, y - 4)
     local height = -y + (fl.more:GetText() ~= "" and 22 or 6)
     fl:SetHeight(height)
-    -- top aligned with the hovered row, kept on screen
+    -- top aligned with the hovered row (clamping keeps it on screen)
     fl:ClearAllPoints()
     fl:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", 2, row.y + 4)
-    local bottom = fl:GetBottom()
-    if bottom and bottom < 4 then
-        fl:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", 2, row.y + 4 + (4 - bottom))
-    end
 end
 
 -- Open / close --------------------------------------------------------------------------------------------------

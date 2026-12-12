@@ -62,7 +62,7 @@ function Prompt:Open(e)
     local f = self.frame
     self.entry = e
     local tokens = Stones.Tokens()
-    f.icon:SetTexture(GetItemIcon and GetItemIcon(e.vanity) or "Interface\\Icons\\INV_Misc_Rune_01")
+    f.icon:SetTexture(Stones.ItemIcon(e.vanity))
     f.name:SetText("Stone of Retreat: " .. e.name)
     f.sub:SetText((e.continent == 0 and "Eastern Kingdoms" or "Kalimdor") .. "  ·  teaches the teleport when you use it")
     f.price:SetText(e.price .. " Bazaar Tokens")
