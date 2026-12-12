@@ -1,0 +1,14 @@
+## Interface: 30300
+## Title: Retreat Plus
+## Notes: A minimap menu of your Stones of Retreat: teleport, favorites, and buy the ones you're missing.
+## Version: 0.1.0
+## SavedVariables: RetreatPlusDB
+## SavedVariablesPerCharacter: RetreatPlusCharDB
+
+Core.lua
+Theme.lua
+Data.lua
+Stones.lua
+Ui\Minimap.lua
+Ui\Menu.lua
+Ui\BuyPrompt.lua
