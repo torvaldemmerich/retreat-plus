@@ -2,7 +2,7 @@
 -- Core: saved settings, a small event bus and the slash command.
 local addonName, ns = ...
 ns.name = addonName
-ns.version = "0.1.0"
+ns.version = "0.1.1"
 
 local DEFAULTS = {
     minimapAngle = 215,   -- degrees around the minimap

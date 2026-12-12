@@ -12,7 +12,8 @@ ns.Menu = Menu
 
 local WIDTH, FLY_W, ROW_H, PAD = 256, 236, 26, 8
 local SEARCH_ROWS, FLY_ROWS, FAV_ROWS = 10, 16, 10
-local SIDE_COLOR = { H = { 1, 0.42, 0.36 }, A = { 0.35, 0.63, 1 } }
+-- Horde / Alliance logo in front of each faction stone (the friends list's faction icons); shared stones have none.
+local SIDE_ICON = { H = "Interface\\FriendsFrame\\PlusManz-Horde", A = "Interface\\FriendsFrame\\PlusManz-Alliance" }
 local STAR = "Interface\\Common\\ReputationStar"
 
 local function Color(c) return c[1], c[2], c[3] end
@@ -80,9 +81,9 @@ local function NewRow(parent, width)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetTexture(T.c.selection[1], T.c.selection[2], T.c.selection[3], 1)
-    b.side = T.Text(b, 10, T.c.muted, T.font.bold)
-    b.side:SetPoint("LEFT", 6, 0)
-    b.side:SetWidth(14)
+    b.side = b:CreateTexture(nil, "ARTWORK")
+    b.side:SetSize(14, 14)
+    b.side:SetPoint("LEFT", 5, 0)
     b.star = b:CreateTexture(nil, "OVERLAY")
     b.star:SetSize(12, 12)
     b.star:SetPoint("RIGHT", -6, 0)
@@ -117,9 +118,13 @@ local function SetRow(row, e, showContinent)
     local owned = Stones.IsOwned(e)
     row.label:SetText(e.name)
     T.SetTextColor(row.label, owned and T.c.text or T.c.lockedFg)
-    row.side:SetText(e.side == "B" and "" or e.side)
-    local sc = SIDE_COLOR[e.side] or T.c.muted
-    if owned then row.side:SetTextColor(Color(sc)) else T.SetTextColor(row.side, T.c.lockedFg) end
+    local icon = SIDE_ICON[e.side]
+    if icon then
+        row.side:SetTexture(icon) -- full colour even when the name is greyed out
+        row.side:Show()
+    else
+        row.side:Hide()
+    end
     local meta, mc
     mc = T.c.muted
     if status == "known" then
@@ -131,7 +136,7 @@ local function SetRow(row, e, showContinent)
     elseif status == "buy" then
         meta, mc = tostring(e.price), Stones.Tokens() >= e.price and T.c.added or T.c.danger
     elseif status == "otherside" then
-        meta, mc = e.side == "H" and "HORDE" or "ALLIANCE", T.c.lockedFg
+        meta = "" -- the faction logo says whose it is
     else
         meta, mc = "NOT SOLD", T.c.lockedFg
     end
@@ -248,12 +253,18 @@ function Menu:Create()
     -- favorites
     self.favLabel = Label(f, "FAVORITES", T.c.added)
     self.favRows = {}
-    self.favEmpty = T.Text(f, 11, T.c.muted, T.font.body)
-    self.favEmpty:SetText("Right-click a stone to add it here.")
-
-    self.hint = T.Text(f, 10, T.c.muted, T.font.body)
-    self.hint:SetWidth(WIDTH - PAD * 2)
-    self.hint:SetText("Left-click: teleport (or learn, deliver, buy)  ·  Right-click: Favorites")
+    -- dividers: under the Hearthstone, under the continents (or search results), under the favorites; then the two
+    -- mouse hints in small type
+    local function Divider()
+        local d = T.Rect(f, T.c.border, "ARTWORK")
+        d:SetSize(WIDTH - PAD * 2, 1)
+        return d
+    end
+    self.dividerTop, self.dividerMid, self.divider = Divider(), Divider(), Divider()
+    self.hint1 = T.Text(f, 9, T.c.muted, T.font.body)
+    self.hint1:SetText("Left-click: teleport")
+    self.hint2 = T.Text(f, 9, T.c.muted, T.font.body)
+    self.hint2:SetText("Right-click: add to Favorites (stones you own)")
     self.tokensLabel = T.Text(f, 11, T.c.muted, T.font.body)
     self.tokensLabel:SetText("Bazaar Tokens")
     self.tokens = T.Text(f, 11, T.c.added, T.font.bold)
@@ -322,6 +333,7 @@ function Menu:Render()
     y = Stack(self.search, y, 28, 6)
     self:UpdateHearth()
     y = Stack(self.hearth, y, 40, 8)
+    y = Stack(self.dividerTop, y, 1, 6)
 
     -- continents, or the search results
     for _, b in ipairs(self.contRows) do b:Hide() end
@@ -356,6 +368,7 @@ function Menu:Render()
 
     -- favorites
     y = y - 6
+    y = Stack(self.dividerMid, y, 1, 6)
     y = Stack(self.favLabel, y, 12, 4, PAD + 4)
     local favs = Stones.Favorites()
     Pool(self.favRows, f, WIDTH - PAD * 2, math.min(#favs, FAV_ROWS), "ANCHOR_RIGHT")
@@ -364,15 +377,12 @@ function Menu:Render()
         SetRow(self.favRows[i], favs[i], true)
         y = Stack(self.favRows[i], y, ROW_H, 0)
     end
-    if #favs == 0 then
-        y = Stack(self.favEmpty, y, 14, 4, PAD + 6)
-    else
-        self.favEmpty:Hide()
-    end
 
-    -- footer
+    -- footer: divider, the two hints, Bazaar Tokens
     y = y - 6
-    y = Stack(self.hint, y, self.hint:GetStringHeight() + 2, 4, PAD + 2)
+    y = Stack(self.divider, y, 1, 6)
+    y = Stack(self.hint1, y, 11, 1, PAD + 2)
+    y = Stack(self.hint2, y, 11, 6, PAD + 2)
     self.tokensLabel:ClearAllPoints()
     self.tokensLabel:SetPoint("TOPLEFT", PAD + 2, y)
     self.tokens:ClearAllPoints()

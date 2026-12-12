@@ -13,10 +13,10 @@ Same look as [Advancement Plus](https://github.com/torvaldemmerich/Advancement-P
 - **Search.** Type part of a name to find a stone; the **x** clears the box.
 - **By continent.** Eastern Kingdoms and Kalimdor, each with how many stones you have. Hover a continent and a list
   of its stones opens on the left. Names are shown without the "Stone of Retreat:" prefix.
-- **H / A marks.** **H** (red) = Horde stone, **A** (blue) = Alliance stone. Stones both sides can use have no
-  mark.
+- **Faction logos.** A Horde or Alliance logo in front of each faction stone. Stones both sides can use have no
+  logo.
 - **Left-click a stone to teleport.** Right-click it to add it to **Favorites**, which sit below the continents.
-  Right-click again to remove it.
+  Right-click again to remove it. A short reminder of both sits at the bottom of the menu.
 - **Show stones you don't know yet.** A check box at the top, off by default. When it's on, the lists also show the
   stones you don't have, greyed out, and the continent counts read "known / total".
 - **Buy the ones you're missing.** Click a stone you don't know:
